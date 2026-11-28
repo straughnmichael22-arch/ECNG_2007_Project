@@ -1,4 +1,3 @@
-
 {
   "manifestVersion": "1.0",
   "tools": [
@@ -30,7 +29,7 @@
       "remediation": {
         "method": "winget",
         "packageId": "Microsoft.VisualStudioCode",
-        "version":  "1.146.0" 
+        "version": "1.146.0"
       }
     },
     {
@@ -91,13 +90,13 @@
       "relativeExecutablePath": "",
       "versionArguments": "--version",
       "smokeTest": {
-      "enabled": true,
-      "method": "analyze-elaborate-run",
-      "testFile": "smoke_test.vhd",
-      "entity": "smoke_test",
-      "standard": "08",
-      "source": "entity smoke_test is\nend entity smoke_test;\n\narchitecture test of smoke_test is\nbegin\n    process\n    begin\n        report \"GHDL simulation works!\";\n        wait;\n    end process;\nend architecture test;"
-},
+        "enabled": true,
+        "method": "analyze-elaborate-run",
+        "testFile": "smoke_test.vhd",
+        "entity": "smoke_test",
+        "standard": "08",
+        "source": "entity smoke_test is\nend entity smoke_test;\n\narchitecture test of smoke_test is\nbegin\n    process\n    begin\n        report \"GHDL simulation works!\";\n        wait;\n    end process;\nend architecture test;"
+      },
       "remediation": {
         "method": "winget",
         "packageId": "ghdl.ghdl.ucrt64.mcode",
@@ -149,8 +148,10 @@
   "extensions": [
     {
       "name": "Approved VHDL Extensions",
+      "installationName": "TerosHDL",
       "type": "vscode-extension",
       "editor": "Visual Studio Code",
+      "extensionId": "teros-technology.teroshdl",
       "approvedExtensions": [
         "teros-technology.teroshdl",
         "p2l2.vhdl-by-hgb",

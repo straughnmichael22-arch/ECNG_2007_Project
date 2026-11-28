@@ -601,82 +601,89 @@ namespace EDAEnvironmentManager
                 "extensions.json"
             );
 
-            List<string> approvedIds =
-                extension.ApprovedExtensions ?? new List<string>();
-
-            if (approvedIds.Count == 0 &&
-                !string.IsNullOrWhiteSpace(extension.ExtensionId))
+            List<string> candidateIds = new List<string>();
+            if (!string.IsNullOrWhiteSpace(extension.ExtensionId))
             {
-                approvedIds.Add(extension.ExtensionId);
+                candidateIds.Add(extension.ExtensionId.Trim());
             }
 
-            if (File.Exists(extensionsJsonPath))
+            if (extension.ApprovedExtensions != null)
             {
-                try
+                foreach (string approvedId in extension.ApprovedExtensions)
                 {
-                    using var stream = new FileStream(
-                        extensionsJsonPath,
-                        FileMode.Open,
-                        FileAccess.Read,
-                        FileShare.ReadWrite
-                    );
-                    using var reader = new StreamReader(stream, Encoding.UTF8);
-                    string jsonContent = reader.ReadToEnd();
-
-                    using JsonDocument document = JsonDocument.Parse(jsonContent);
-
-                    if (document.RootElement.ValueKind == JsonValueKind.Array)
+                    if (!string.IsNullOrWhiteSpace(approvedId) &&
+                        !candidateIds.Contains(approvedId.Trim(), StringComparer.OrdinalIgnoreCase))
                     {
-                        foreach (JsonElement entry in document.RootElement.EnumerateArray())
-                        {
-                            if (!entry.TryGetProperty("identifier", out JsonElement identifierElement) ||
-                                !identifierElement.TryGetProperty("id", out JsonElement idElement))
-                            {
-                                continue;
-                            }
-
-                            string? entryId = idElement.GetString();
-
-                            if (string.IsNullOrWhiteSpace(entryId))
-                                continue;
-
-                            bool isApproved = approvedIds.Any(id =>
-                                string.Equals(id, entryId, StringComparison.OrdinalIgnoreCase));
-
-                            if (!isApproved)
-                                continue;
-
-                            string? relativeLocation =
-                                entry.TryGetProperty("relativeLocation", out JsonElement relElement)
-                                    ? relElement.GetString()
-                                    : null;
-
-                            if (string.IsNullOrWhiteSpace(relativeLocation))
-                                continue;
-
-                            string fullPath = Path.GetFullPath(
-                                Path.Combine(extensionsRoot, relativeLocation)
-                            );
-
-                            if (!Directory.Exists(fullPath))
-                                continue;
-
-                            string? entryVersion =
-                                entry.TryGetProperty("version", out JsonElement versionElement)
-                                    ? versionElement.GetString()
-                                    : null;
-
-                            string version = !string.IsNullOrWhiteSpace(entryVersion)
-                                ? entryVersion
-                                : "Unknown";
-
-                            return (true, fullPath, version, GetExtensionDisplayName(entryId));
-                        }
+                        candidateIds.Add(approvedId.Trim());
                     }
                 }
-                catch
+            }
+
+            if (candidateIds.Count == 0 || !File.Exists(extensionsJsonPath))
+                return (false, null, "Not Available", extension.Name);
+
+            try
+            {
+                using var stream = new FileStream(
+                    extensionsJsonPath,
+                    FileMode.Open,
+                    FileAccess.Read,
+                    FileShare.ReadWrite
+                );
+                using var reader = new StreamReader(stream, Encoding.UTF8);
+                string jsonContent = reader.ReadToEnd();
+
+                using JsonDocument document = JsonDocument.Parse(jsonContent);
+                if (document.RootElement.ValueKind != JsonValueKind.Array)
+                    return (false, null, "Not Available", extension.Name);
+
+                List<JsonElement> entries = document.RootElement.EnumerateArray().ToList();
+
+                // Check candidate IDs in priority order (ExtensionId first, then ApprovedExtensions)
+                foreach (string targetId in candidateIds)
                 {
+                    foreach (JsonElement entry in entries)
+                    {
+                        if (!entry.TryGetProperty("identifier", out JsonElement identifierElement) ||
+                            !identifierElement.TryGetProperty("id", out JsonElement idElement))
+                        {
+                            continue;
+                        }
+
+                        string? entryId = idElement.GetString();
+                        if (!string.Equals(entryId, targetId, StringComparison.OrdinalIgnoreCase))
+                            continue;
+
+                        string? relativeLocation =
+                            entry.TryGetProperty("relativeLocation", out JsonElement relElement)
+                                ? relElement.GetString()
+                                : null;
+
+                        if (string.IsNullOrWhiteSpace(relativeLocation))
+                            continue;
+
+                        string fullPath = Path.GetFullPath(
+                            Path.Combine(extensionsRoot, relativeLocation)
+                        );
+
+                        if (!Directory.Exists(fullPath))
+                            continue;
+
+                        string? entryVersion =
+                            entry.TryGetProperty("version", out JsonElement versionElement)
+                                ? versionElement.GetString()
+                                : null;
+
+                        string version = !string.IsNullOrWhiteSpace(entryVersion)
+                            ? entryVersion
+                            : "Unknown";
+
+                        return (true, fullPath, version, GetExtensionDisplayName(targetId));
+                    }
                 }
+            }
+            catch
+            {
             }
 
             return (false, null, "Not Available", extension.Name);
